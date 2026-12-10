@@ -23,11 +23,11 @@ const meta = {
 };
 const limitsHead = read('limits-head.json');
 const limitsBase = read('limits-base.json');
-const baseline = read('baseline/public-answers.json');
+const baseline = read('baseline/sample-set.json');
 
 function judgeFixture(dir, limits = { limitsHead: limitsBase, limitsBase }) {
   return report.judge({
-    result: read(`${dir}/public-answers.json`),
+    result: read(`${dir}/sample-set.json`),
     baseline,
     ...limits,
   });
@@ -54,20 +54,20 @@ test('모두 통과: 모든 지표가 상한 안이고 표본이 같으면 통�
 test('상한 초과: 표본이 다른 invariant 와 상한을 넘은 max 가 각각 실패한다', () => {
   const judgment = judgeFixture('result-over');
   assert.equal(judgment.pass, false);
-  assert.equal(row(judgment, 'queries.firstPage').reason, 'samples-differ');
-  assert.equal(row(judgment, 'bytes.perRow').reason, 'over-limit');
+  assert.equal(row(judgment, 'queries.perRequest').reason, 'samples-differ');
+  assert.equal(row(judgment, 'bytes.perItem').reason, 'over-limit');
   assert.equal(row(judgment, 'bytes.total').verdict, 'pass');
   assert.equal(judgment.detailsChanged, true);
   const status = report.renderStatus({ judgments: [judgment], meta });
   assert.equal(status.state, 'failure');
-  assert.match(status.description, /첫 페이지 쿼리 수 조건마다 값이 다름/u);
-  assert.match(status.description, /행당 바이트 상한을 넘었어요 \(상한 175 bytes, 이 PR 180 bytes\)/u);
+  assert.match(status.description, /요청 한 번에 나가는 쿼리 수 조건마다 값이 다름/u);
+  assert.match(status.description, /항목 하나의 평균 크기 상한을 넘었어요 \(상한 175 bytes, 이 PR 180 bytes\)/u);
 });
 
 test('형식 오류: 표본이 하나인 invariant 와 음수 값은 검증에서 걸린다', () => {
   const { ok, errors } = report.validateResult(
-    read('result-invalid/public-answers.json'),
-    { fileName: 'public-answers.json' },
+    read('result-invalid/sample-set.json'),
+    { fileName: 'sample-set.json' },
   );
   assert.equal(ok, false);
   assert.equal(errors.length, 2);
@@ -75,7 +75,7 @@ test('형식 오류: 표본이 하나인 invariant 와 음수 값은 검증에�
 
 test('상한이 PR 과 base 에서 다르면 "(변경)" 과 상단 경고를 보이고 PR 쪽 상한으로 판정한다', () => {
   const judgment = judgeFixture('result-pass', { limitsHead, limitsBase });
-  const changed = row(judgment, 'queries.nextPage');
+  const changed = row(judgment, 'queries.perRequestNext');
   assert.deepEqual(changed.limit, { head: 3, base: 2, changed: true });
   assert.equal(judgment.limitsChanged, true);
   const body = report.renderComment({ judgments: [judgment], meta });
@@ -89,18 +89,18 @@ test('상한이 없는 max 는 판정하지 않고, 상한이 없는 invariant �
     limitsBase: null,
   });
   assert.equal(row(judgment, 'bytes.total').verdict, 'none');
-  assert.equal(row(judgment, 'queries.firstPage').verdict, 'pass');
+  assert.equal(row(judgment, 'queries.perRequest').verdict, 'pass');
   assert.equal(judgment.pass, true);
 });
 
 test('stable=false 와 params 불일치는 지표와 상관없이 실패다', () => {
-  const result = { ...read('result-pass/public-answers.json'), stable: false };
+  const result = { ...read('result-pass/sample-set.json'), stable: false };
   assert.equal(
     report.judge({ result, baseline, limitsHead: limitsBase, limitsBase }).pass,
     false,
   );
   const other = {
-    ...read('result-pass/public-answers.json'),
+    ...read('result-pass/sample-set.json'),
     params: { n: 1 },
   };
   const judgment = report.judge({
@@ -114,7 +114,7 @@ test('stable=false 와 params 불일치는 지표와 상관없이 실패다', ()
 });
 
 test('기준선에 없는 id 는 새 지표, 결과에서 사라진 id 는 사라진 지표로 표시한다', () => {
-  const result = read('result-pass/public-answers.json');
+  const result = read('result-pass/sample-set.json');
   result.metrics = result.metrics.filter(
     (metric) => metric.id !== 'bytes.total',
   );
@@ -141,7 +141,7 @@ test('기준선에 없는 id 는 새 지표, 결과에서 사라진 id 는 사�
 
 test('기준선이 없으면 기존·차이를 — 로 두고, base 와 다른 기준선이면 표 아래 줄에 표시한다', () => {
   const judgment = report.judge({
-    result: read('result-pass/public-answers.json'),
+    result: read('result-pass/sample-set.json'),
     baseline: null,
     limitsHead: limitsBase,
     limitsBase,
@@ -162,7 +162,7 @@ test('기준선이 없으면 기존·차이를 — 로 두고, base 와 다른 �
 test('호출 저장소의 base 브랜치와 상한 파일 경로를 댓글에 쓰고, 모양이 틀리면 render를 멈춘다', () => {
   const custom = { ...meta, baseBranch: 'main', limitsPath: 'bench/limits.json' };
   const changed = report.judge({
-    result: read('result-pass/public-answers.json'),
+    result: read('result-pass/sample-set.json'),
     baseline,
     limitsHead: read('limits-head.json'),
     limitsBase,
@@ -211,13 +211,13 @@ test('악의적 입력: 백틱·멘션·링크·HTML·개행·표 구분자가 �
 });
 
 test('스키마 한도를 넘는 긴 문자열은 형식 오류다', () => {
-  const result = read('result-pass/public-answers.json');
+  const result = read('result-pass/sample-set.json');
   result.metrics[0].label = 'A'.repeat(201);
   assert.equal(report.validateResult(result).ok, false);
 });
 
 test('커밋 상태 description 은 140자를 넘지 않고 끝의 run=<id>.<attempt> 를 지킨다', () => {
-  const result = read('result-over/public-answers.json');
+  const result = read('result-over/sample-set.json');
   for (const metric of result.metrics) {
     metric.id = `${metric.id}.${'x'.repeat(60)}`;
   }
@@ -298,7 +298,7 @@ test('jq 검사식과 validateResult 가 픽스처마다 같은 판정을 내린
     'result-malicious',
     'baseline',
   ]) {
-    const file = path.join(fixtures, dir, 'public-answers.json');
+    const file = path.join(fixtures, dir, 'sample-set.json');
     const jqOk =
       spawnSync('jq', [
         '-e',
@@ -344,7 +344,7 @@ test('CLI render: 형식 오류 폴더면 표 없이 오류 목록과 failure �
 test('CLI render: 결과 파일이 64KB 를 넘거나 개수가 많으면 형식 오류다', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'perf-results-'));
   fs.writeFileSync(
-    path.join(dir, 'public-answers.json'),
+    path.join(dir, 'sample-set.json'),
     ' '.repeat(64 * 1024 + 1),
   );
   assert.match(report.loadResults(dir).errors[0], /바이트보다 큼/u);
@@ -412,7 +412,7 @@ test('PR 이 상한 파일을 지우거나 null·잘못된 max 로 바꾸면 형
   };
 
   const bad = structuredClone(limitsBase);
-  bad.metricSets['public-answers'].limits['bytes.perRow'].max = '999';
+  bad.metricSets['sample-set'].limits['bytes.perItem'].max = '999';
   for (const file of [
     path.join(dir, 'missing.json'),
     write('empty.json', ''),
@@ -428,9 +428,9 @@ test('PR 이 상한 파일을 지우거나 null·잘못된 max 로 바꾸면 형
 });
 
 test('상한이 걸린 지표가 결과에서 빠지면 실패다', () => {
-  const result = read('result-pass/public-answers.json');
+  const result = read('result-pass/sample-set.json');
   result.metrics = result.metrics.filter(
-    (metric) => metric.id !== 'bytes.perRow',
+    (metric) => metric.id !== 'bytes.perItem',
   );
   const judgment = report.judge({
     result,
@@ -438,16 +438,16 @@ test('상한이 걸린 지표가 결과에서 빠지면 실패다', () => {
     limitsHead: limitsBase,
     limitsBase,
   });
-  assert.deepEqual(judgment.missingLimited, ['bytes.perRow']);
+  assert.deepEqual(judgment.missingLimited, ['bytes.perItem']);
   assert.equal(judgment.pass, false);
   assert.match(
     report.renderStatus({ judgments: [judgment], meta }).description,
-    /bytes\.perRow 사라짐/u,
+    /bytes\.perItem 사라짐/u,
   );
 });
 
 test('params 비교는 키 순서와 상관없다', () => {
-  const result = read('result-pass/public-answers.json');
+  const result = read('result-pass/sample-set.json');
   result.params = Object.fromEntries(
     Object.entries(result.params).toReversed(),
   );
@@ -477,7 +477,7 @@ test('상한이 없어 판정하지 않은 지표는 통과 개수에 넣지 않
 
 test('댓글이 GitHub 한도에 가까우면 표 행을 줄이고 60,000자를 넘지 않는다', () => {
   const judgments = Array.from({ length: 10 }, (_, index) => {
-    const result = read('result-pass/public-answers.json');
+    const result = read('result-pass/sample-set.json');
     result.metricSet = `set-${index}`;
     result.metrics = Array.from({ length: 100 }, (__, metricIndex) => ({
       id: `m${metricIndex}.${'x'.repeat(90)}`,
@@ -503,7 +503,7 @@ test('상한 파일에 있는 묶음이 결과에서 통째로 빠지면(이름 
   const results = path.join(dir, 'results');
   fs.mkdirSync(results);
   const renamed = {
-    ...read('result-pass/public-answers.json'),
+    ...read('result-pass/sample-set.json'),
     metricSet: 'renamed',
   };
   fs.writeFileSync(path.join(results, 'renamed.json'), JSON.stringify(renamed));
@@ -529,7 +529,7 @@ test('상한 파일에 있는 묶음이 결과에서 통째로 빠지면(이름 
   assert.match(status.description, /형식 오류/u);
   assert.match(
     fs.readFileSync(path.join(out, 'comment.md'), 'utf8'),
-    /상한이 있는 지표 묶음이 결과에 없음: public-answers/u,
+    /상한이 있는 지표 묶음이 결과에 없음: sample-set/u,
   );
   fs.rmSync(dir, { recursive: true });
 });

@@ -1,25 +1,25 @@
 {
   "schemaVersion": 1,
   "metricSets": {
-    "public-answers": {
+    "sample-set": {
       "params": {
-        "n": 250,
-        "limit": 100,
-        "questions": "3/30",
-        "noiseRows": 1000
+        "items": 250,
+        "pageSize": 100,
+        "fields": "3/30",
+        "extraRows": 1000
       },
       "basis": {
-        "measuredAt": "2026-11-29",
+        "measuredAt": "2000-01-01",
         "runs": [
-          46224925150,
-          46224946981,
-          46225034428
+          1001,
+          1002,
+          1003
         ],
-        "branch": "develop",
+        "branch": "sample-branch",
         "event": "push"
       },
       "limits": {
-        "queries.firstPage": {
+        "queries.perRequest": {
           "max": 7,
           "basis": {
             "measured": 7,
@@ -27,7 +27,7 @@
             "rounding": "none"
           }
         },
-        "queries.nextPage": {
+        "queries.perRequestNext": {
           "max": 3,
           "basis": {
             "measured": 3,
@@ -35,7 +35,7 @@
             "rounding": "none"
           }
         },
-        "bytes.firstPage": {
+        "bytes.page": {
           "max": 21504,
           "basis": {
             "measured": 16746,
@@ -43,7 +43,7 @@
             "rounding": "ceil-1024"
           }
         },
-        "bytes.nextPage": {
+        "bytes.pageNext": {
           "max": 21504,
           "basis": {
             "measured": 16746,
@@ -59,7 +59,7 @@
             "rounding": "ceil-1024"
           }
         },
-        "bytes.perRow": {
+        "bytes.perItem": {
           "max": 175,
           "basis": {
             "measured": 159,

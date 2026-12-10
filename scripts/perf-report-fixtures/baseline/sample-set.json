@@ -1,11 +1,11 @@
 {
   "schemaVersion": 1,
-  "metricSet": "public-answers",
-  "title": "GET /internal/surveys/:expoId/public-answers",
+  "metricSet": "sample-set",
+  "title": "가상 API",
   "source": {
     "sha": null,
     "baseSha": null,
-    "event": "pull_request",
+    "event": "push",
     "runId": 1,
     "runAttempt": 1
   },
@@ -14,87 +14,86 @@
     "postgres": "17.11"
   },
   "params": {
-    "n": 250,
-    "limit": 100,
-    "questions": "3/30",
-    "noiseRows": 1000
+    "items": 250,
+    "pageSize": 100,
+    "fields": "3/30",
+    "extraRows": 1000
   },
   "metrics": [
     {
-      "id": "queries.firstPage",
-      "label": "첫 페이지 쿼리 수",
+      "id": "queries.perRequest",
+      "label": "요청 한 번에 나가는 쿼리 수",
       "kind": "invariant",
       "unit": "count",
       "value": 7,
       "samples": [
         {
-          "label": "N=250",
+          "label": "항목 250개",
           "value": 7
         },
         {
-          "label": "2N=500",
-          "value": 107
+          "label": "항목 500개",
+          "value": 7
         },
         {
-          "label": "questions=30",
-          "value": 207
+          "label": "필드 30개",
+          "value": 7
         }
       ]
     },
     {
-      "id": "queries.nextPage",
-      "label": "다음 페이지 쿼리 수",
+      "id": "queries.perRequestNext",
+      "label": "다음 페이지 요청 한 번에 나가는 쿼리 수",
       "kind": "invariant",
       "unit": "count",
       "value": 2,
       "samples": [
         {
-          "label": "N=250",
+          "label": "항목 250개",
           "value": 2
         },
         {
-          "label": "2N=500",
+          "label": "항목 500개",
           "value": 2
         },
         {
-          "label": "questions=30",
+          "label": "필드 30개",
           "value": 2
         }
       ]
     },
     {
-      "id": "bytes.firstPage",
-      "label": "첫 페이지 바이트",
+      "id": "bytes.page",
+      "label": "첫 페이지 응답 크기",
       "kind": "max",
       "unit": "bytes",
-      "value": 16800
+      "value": 16746
     },
     {
-      "id": "bytes.nextPage",
-      "label": "다음 페이지 바이트",
+      "id": "bytes.pageNext",
+      "label": "다음 페이지 응답 크기",
       "kind": "max",
       "unit": "bytes",
       "value": 16746
     },
     {
       "id": "bytes.total",
-      "label": "전체 바이트 (N=250)",
+      "label": "전체 응답 크기 (항목 250개)",
       "kind": "max",
       "unit": "bytes",
       "value": 42052
     },
     {
-      "id": "bytes.perRow",
-      "label": "행당 바이트",
+      "id": "bytes.perItem",
+      "label": "항목 하나의 평균 크기",
       "kind": "max",
       "unit": "bytes",
-      "value": 180
+      "value": 159
     }
   ],
   "details": {
     "sql.firstPage": [
-      "SELECT 1",
-      "SELECT * FROM survey_gift_claim"
+      "SELECT 1"
     ],
     "sql.nextPage": [
       "SELECT 2"
