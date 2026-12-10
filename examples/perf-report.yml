@@ -1,0 +1,34 @@
+# 이 파일을 쓰는 저장소의 .github/workflows/perf-report.yml로 복사한다.
+# 주의: workflow_run은 기본 브랜치(보통 main)에 있는 이 파일로만 돈다. develop에만 있으면 돌지 않는다.
+name: perf-report
+
+on:
+  workflow_run:
+    # 측정 워크플로의 name:과 한 글자도 다르면 아무 오류 없이 돌지 않는다.
+    workflows: [perf-metrics]
+    types: [completed]
+
+# 호출되는 워크플로는 여기서 준 권한보다 많이 쓸 수 없다.
+permissions:
+  actions: read
+  pull-requests: write
+  statuses: write
+  contents: read
+
+# sha까지 넣어 다른 커밋의 보고가 서로 취소되지 않게 한다.
+concurrency:
+  group: perf-report-${{ github.event.workflow_run.head_repository.full_name }}-${{ github.event.workflow_run.head_branch }}-${{ github.event.workflow_run.head_sha }}
+  cancel-in-progress: false
+
+jobs:
+  report:
+    if: github.event.workflow_run.event == 'pull_request'
+    # 태그나 커밋 sha로 고정한다. 아래 값은 모두 기본값이라, 같으면 with:를 지워도 된다.
+    uses: School-of-Company/unslop/.github/workflows/report.yml@main
+    with:
+      base-branch: develop
+      measure-workflow: perf-metrics.yml
+      artifact: perf-metrics
+      limits-path: perf/limits.json
+      status-context: perf-budget
+      unslop-ref: main # uses의 @ 뒤 값과 같게 둔다
