@@ -103,7 +103,7 @@ AI가 만든 코드는 대개 잘 돌아갑니다. 그런데 쿼리를 하나 �
 | --- | --- | --- | --- | --- |
 | 측정 | API를 부르고, 쿼리 수와 바이트를 재서 결과 JSON을 씁니다 | **새로 씁니다** | `test/metrics/*.metrics-spec.ts`, `perf/measure.sh`, `perf-metrics.yml` | `src/perfTest/.../ProgramSummaryQueryCountPerf.kt`, `perf-metrics.yml` |
 | 상한 | 지표마다 넘으면 안 되는 값을 적어 둡니다 | **계산합니다** | `perf/limits.json` | `perf/limits.json` |
-| 보고 | 결과와 상한을 비교해 통과/실패를 정하고 댓글을 답니다 | **복사합니다** | `.github/scripts/perf-report.cjs`, `perf-result-schema.jq`, `perf-report.yml` | Form 파일을 복사했습니다. 주석과 Node 설치 단계만 바꿨습니다 [읽음, diff] |
+| 보고 | 결과와 상한을 비교해 통과/실패를 정하고 댓글을 답니다 | **unslop 재사용 워크플로를 부릅니다** (4.3절). 두 저장소는 아직 복사본을 씁니다 | `.github/scripts/perf-report.cjs`, `perf-result-schema.jq`, `perf-report.yml` | Form 파일을 복사했습니다. 주석과 Node 설치 단계만 바꿨습니다 [읽음, diff] |
 
 **결과 JSON이 연결점인 이유** (근거: Expo-Form-Server의 `report/metric-schema.md`)
 
@@ -150,15 +150,22 @@ AI가 만든 코드는 대개 잘 돌아갑니다. 그런데 쿼리를 하나 �
   - Form은 3번 실행해서 정했습니다.
   - Attendance는 1번 실행해서 정했고, #337 본문에 "확인 필요"라고 적었습니다.
 
-### 4.3 보고 복사
+### 4.3 보고 붙이기
 
-- 복사할 파일: `perf-report.cjs`, `perf-result-schema.jq`, `perf-report.yml`, 테스트용 샘플 파일
-- 프로젝트에 맞게 바꿀 수 있는 고정값:
-  - 브랜치 이름 `develop`
-  - 측정 워크플로 파일 이름 `perf-metrics.yml`
-  - 아티팩트 이름 `perf-metrics`
-- Attendance는 이 값을 그대로 두고, Node 설치 단계만 더했습니다(#338).
-- **확인할 것**: `perf-report.yml`의 `workflows: [perf-metrics]`가 측정 워크플로의 `name:`과 같은지 봅니다. 6장 함정 2를 보세요.
+- 새 저장소는 보고 스크립트를 복사하지 않고 unslop의 재사용 워크플로(`.github/workflows/report.yml`, `on: workflow_call`)를 부릅니다.
+  - [`examples/perf-report.yml`](../examples/perf-report.yml)을 `.github/workflows/perf-report.yml`로 복사합니다.
+  - 스크립트(`perf-report.cjs`, `perf-result-schema.jq`)는 실행할 때 unslop에서 받습니다. 호출하는 저장소에 둘 필요가 없습니다.
+- 프로젝트에 맞게 `with:`로 바꿀 수 있는 값(괄호 안은 기본값):
+  - `base-branch` (`develop`)
+  - `measure-workflow` (`perf-metrics.yml`)
+  - `artifact` (`perf-metrics`)
+  - `limits-path` (`perf/limits.json`)
+  - `status-context` (`perf-budget`)
+  - `unslop-ref` (`main`): `uses:`의 `@` 뒤 값과 같게 둡니다.
+- `uses:`는 `@main` 대신 태그나 커밋 sha로 고정하기를 권합니다. `@main`이면 unslop main의 변경이 바로 쓰기 권한(댓글, 상태)으로 실행됩니다.
+- **확인할 것**: 예시 파일의 `workflows: [perf-metrics]`가 측정 워크플로의 `name:`과 같은지 봅니다. 6장 함정 2를 보세요.
+
+**Form과 Attendance의 현재 상태**: 두 저장소는 재사용 워크플로가 생기기 전에 붙여서, 아직 `.github/scripts/`에 보고 스크립트 복사본을 둡니다. Attendance는 Form 파일을 복사하고 Node 설치 단계만 더했습니다(#338). 복사본에는 unslop의 일반화 변경(`baseBranch`, `limitsPath`)이 없습니다.
 
 ### 4.4 main 반영
 
